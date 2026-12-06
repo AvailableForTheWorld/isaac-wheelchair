@@ -19,6 +19,12 @@
       "installDirectory": "just-win",
       "workshopId": "3846675376"
     },
+    "just-win2": {
+      "displayName": "假如我直接赢 2",
+      "workshopContentPath": "mods/just-win2/content",
+      "installDirectory": "just-win2",
+      "workshopId": null
+    },
     "opening-presets": {
       "displayName": "Opening Presets",
       "workshopContentPath": "mods/opening-presets/content",

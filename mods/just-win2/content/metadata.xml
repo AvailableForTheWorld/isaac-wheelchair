@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+    <name>假如我直接赢 2</name>
+    <directory>just-win2</directory>
+    <id>3851651485</id>
+    <description>把各层普通宝箱房替换成星象房，使用真实的星象房类型、外观和道具池。普通模式、XL 和贪婪模式均适用，镜像世界的刀片碎片房保留原样。
+
+集齐 3 件不同的原版星象房道具即可激活星象套，并播放成套提示。之后的新星象房按当前需求生成 2–5 个额外补给。幸运值越高，额外补给和金色掉落越容易出现。资源充足时优先生成魂心、卡牌、魂石和饰品，并为里罗等特殊角色选择可用的补给。
+
+Replaces regular Treasure Rooms with Planetariums, including their room type, appearance, and item pool. Supports normal, XL and Greed floors, while preserving quest rooms such as the mirror world's Knife Piece room.
+
+Collect three distinct vanilla Planetarium items to unlock the Planetary Set and show its transformation banner. New Planetariums then spawn two to five supplies based on what the character can use. Higher Luck increases the chances of extra or golden pickups. When basic resources are plentiful, the set prioritizes Soul Hearts, cards, Soul Stones, and trinkets.</description>
+    <version>1.2.0</version>
+    <visibility>Public</visibility>
+    <tag id="Lua"/>
+    <tag id="Rooms"/>
+    <tag id="Tweaks"/>
+</metadata>
