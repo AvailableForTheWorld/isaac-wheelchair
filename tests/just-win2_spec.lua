@@ -8,7 +8,7 @@ local function equal(actual, expected, message)
         .. ", got " .. tostring(actual))
 end
 
-local STARTED, NEW_LEVEL, NEW_ROOM, EXIT, UPDATE, GET_COLLECTIBLE = 15, 18, 19, 17, 1, 63
+local STARTED, NEW_LEVEL, NEW_ROOM, EXIT, UPDATE, GET_COLLECTIBLE, EVALUATE_CACHE = 15, 18, 19, 17, 1, 63, 8
 local NORMAL, SHOP, TREASURE, PLANETARIUM = 1, 2, 4, 24
 local SQUARE, HORIZONTAL, VERTICAL = 1, 2, 3
 local NO_DIRECTION, NO_DOOR, FADE, DEBUG_ROOM = -1, -1, 1, -3
@@ -117,6 +117,7 @@ local function harness(useRoomConfig)
                         end,
                         isUnlocked = function() return h.setUnlocked == true end,
                         onGetCollectible = function() return h.poolFallback end,
+                        onEvaluateCache = function(_, player, flag) h.cacheCheck = { player, flag } end,
                     }
                 end
             end
@@ -136,6 +137,7 @@ local function harness(useRoomConfig)
             MC_POST_GAME_STARTED = STARTED, MC_POST_NEW_LEVEL = NEW_LEVEL,
             MC_POST_NEW_ROOM = NEW_ROOM, MC_PRE_GAME_EXIT = EXIT, MC_POST_UPDATE = UPDATE,
             MC_POST_GET_COLLECTIBLE = GET_COLLECTIBLE,
+            MC_EVALUATE_CACHE = EVALUATE_CACHE,
         },
         StbType = useRoomConfig and { SPECIAL_ROOMS = 0 } or nil,
         RoomConfig = useRoomConfig and { GetRoomByStageTypeAndVariant = function(stage, roomType, variant)
@@ -366,6 +368,10 @@ late.run(NEW_LEVEL)
 equal(#late.rooms, 2, "the level callback does not duplicate an existing late room")
 late.poolFallback = 598
 equal(late.run(GET_COLLECTIBLE, 25, 26, true, 377), 598, "the native pool callback delegates to the set module")
+local cachePlayer = {}
+late.run(EVALUATE_CACHE, cachePlayer, 1)
+equal(late.cacheCheck[1], cachePlayer, "the native cache callback delegates the player")
+equal(late.cacheCheck[2], 1, "the native cache callback delegates the flag")
 
 local unlockLate = harness(true)
 unlockLate.lateStage = true

@@ -21,11 +21,14 @@ end
 local function newPlayer(items)
     return {
         items = items or {},
+        MoveSpeed = 1, MaxFireDelay = 10, Damage = 3.5, Luck = 0,
         GetCollectibleNum = function(self, id, trueItemsOnly)
             assert(trueItemsOnly, "only genuine item acquisitions should count")
             return self.items[id] or 0
         end,
         HasCollectible = function(self, id) return (self.items[id] or 0) > 0 end,
+        AddCacheFlags = function() end,
+        EvaluateItems = function() end,
     }
 end
 
@@ -35,6 +38,7 @@ local function harness(players, storage, startSeed)
         GetType = function() return h.room.type end,
         GetFrameCount = function() return h.room.frame end,
         IsFirstVisit = function() return h.room.visits == 1 end,
+        GetCenterPos = function() return {} end,
     }
     local level = {
         GetCurrentRoomDesc = function() return h.room.desc end,
@@ -77,6 +81,7 @@ local function harness(players, storage, startSeed)
         ItemPoolType = { POOL_TREASURE = TREASURE_POOL, POOL_GREED_TREASURE = GREED_TREASURE_POOL,
             POOL_PLANETARIUM = PLANETARIUM_POOL },
         ItemConfig = { TAG_QUEST = QUEST_TAG },
+        CacheFlag = { CACHE_SPEED = 16, CACHE_FIREDELAY = 2, CACHE_DAMAGE = 1, CACHE_LUCK = 1024 },
         RoomType = { ROOM_PLANETARIUM = PLANETARIUM },
         Options = { Language = "zh" },
         SoundEffect = { SOUND_POWERUP1 = 128 },
@@ -97,9 +102,13 @@ local function harness(players, storage, startSeed)
             return {
                 SetSeed = function(self, seed, shift) self.seed, self.shift = seed, shift end,
                 RandomInt = function(self, count) return self.seed % count end,
+                RandomFloat = function() return 0.5 end,
             }
         end,
         include = function(name)
+            if name == "scripts/ultimate-rewards" then
+                return { draw = function() return { 1, 2, 3, 4, 5 } end, spawn = function() return true end }
+            end
             assert(name == "scripts/supplies")
             return { spawn = function(currentGame, player, rng)
                 assert(currentGame == game)

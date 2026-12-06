@@ -1,8 +1,31 @@
 local json = require("json")
 local supplies = include("scripts/supplies")
+local rewards = include("scripts/ultimate-rewards")
 local firstPlanet = CollectibleType.COLLECTIBLE_SOL
 local lastPlanet = CollectibleType.COLLECTIBLE_PLUTO
 local planetariumPool = ItemPoolType.POOL_PLANETARIUM
+local fullSpeed, fullFireDelay, fullLuck = 2, 5, 30
+
+-- Consolation Prize compares adjusted scores instead of the raw HUD stats.
+-- Luck extends that scale, with 0 Luck matching the ordinary baseline score of 2.5.
+local buffs = {
+    { flag = CacheFlag.CACHE_SPEED, zh = "移速拉满", en = "Max speed",
+        score = function(player) return player.MoveSpeed < fullSpeed and 4.5 * player.MoveSpeed - 2 or math.huge end,
+        apply = function(player) player.MoveSpeed = math.max(player.MoveSpeed, fullSpeed) end },
+    { flag = CacheFlag.CACHE_FIREDELAY, zh = "攻速拉满", en = "Max tears",
+        score = function(player)
+            if player.MaxFireDelay <= fullFireDelay then return math.huge end
+            local tears = 30 / (player.MaxFireDelay + 1)
+            return 2.1203908920288086 * tears ^ 0.75 - 2
+        end,
+        apply = function(player) player.MaxFireDelay = math.min(player.MaxFireDelay, fullFireDelay) end },
+    { flag = CacheFlag.CACHE_DAMAGE, zh = "伤害倍率 ×1.6", en = "1.6x damage",
+        score = function(player) return 2.2311789989471436 * math.max(player.Damage, 0) ^ 0.56 - 2 end,
+        apply = function(player) player.Damage = player.Damage * 1.6 end },
+    { flag = CacheFlag.CACHE_LUCK, zh = "幸运值 30", en = "30 luck",
+        score = function(player) return player.Luck < fullLuck and 2.5 + 0.75 * player.Luck or math.huge end,
+        apply = function(player) player.Luck = math.max(player.Luck, fullLuck) end },
+}
 
 local function seededRng(spawnSeed, salt)
     local rng = RNG()
@@ -11,15 +34,25 @@ local function seededRng(spawnSeed, salt)
     return rng
 end
 
+local function pickWeakestBuff(player, rng)
+    local weakest, lowestScore = 1, math.huge
+    for index, buff in ipairs(buffs) do
+        -- Use the original item's tiny score perturbation for nearly tied stats.
+        local score = buff.score(player) + rng:RandomFloat() * 0.02 - 0.01
+        if score < lowestScore then weakest, lowestScore = index, score end
+    end
+    return weakest
+end
+
 return function(mod, game)
-    local state
+    local state, lastRewardRoom
 
     local function save()
         mod:SaveData(json.encode(state))
     end
 
     local function recordInventory()
-        local changed, unlocked = false, false
+        local changed, unlocked, collector = false, false, nil
         for index = 0, game:GetNumPlayers() - 1 do
             local player = Isaac.GetPlayer(index)
             local count = 0
@@ -30,6 +63,7 @@ return function(mod, game)
                     if not state.acquired[key] then
                         state.acquired[key] = true
                         changed = true
+                        collector = index
                     end
                 end
             end
@@ -39,7 +73,47 @@ return function(mod, game)
                 changed, unlocked = true, true
             end
         end
-        return changed, unlocked
+        return changed, unlocked, collector
+    end
+
+    local function prepareUltimate(collector)
+        if state.ultimate then return false end
+        for id = firstPlanet, lastPlanet do
+            if not state.acquired[tostring(id)] then return false end
+        end
+        local playerCount = game:GetNumPlayers()
+        if playerCount == 0 then return false end
+        local playerIndex = math.min(collector or state.playerIndex, playerCount - 1)
+        state.ultimate = {
+            buff = pickWeakestBuff(Isaac.GetPlayer(playerIndex), seededRng(state.seed, 0x62a5)),
+            playerIndex = playerIndex,
+            notified = false,
+            delivered = false,
+        }
+        return true
+    end
+
+    local function ultimatePlayer(ultimate)
+        if ultimate.playerIndex < game:GetNumPlayers() then return Isaac.GetPlayer(ultimate.playerIndex) end
+    end
+
+    local function refreshUltimate()
+        local ultimate = state.ultimate
+        if not ultimate then return end
+        local player = ultimatePlayer(ultimate)
+        if player then
+            player:AddCacheFlags(buffs[ultimate.buff].flag)
+            player:EvaluateItems()
+        end
+    end
+
+    local function onEvaluateCache(_, player, flag)
+        local ultimate = state and state.ultimate
+        if not ultimate then return end
+        local buff = buffs[ultimate.buff]
+        if flag ~= buff.flag then return end
+        local owner = ultimatePlayer(ultimate)
+        if owner and GetPtrHash(owner) == GetPtrHash(player) then buff.apply(player) end
     end
 
     local function announceSet()
@@ -53,6 +127,45 @@ return function(mod, game)
         SFXManager():Play(SoundEffect.SOUND_POWERUP1)
         state.notified = true
         return true
+    end
+
+    local function announceUltimate()
+        local ultimate = state.ultimate
+        if not ultimate or ultimate.notified then return false end
+        local hud = game:GetHUD()
+        if not hud:IsVisible() then return false end
+
+        local chinese = Options and Options.Language == "zh"
+        local buff = buffs[ultimate.buff]
+        hud:ShowItemText(chinese and "十一星齐聚" or "Planetary Convergence",
+            chinese and (buff.zh .. " · 4级道具五选一") or (buff.en .. " / Pick one of five items"), false, true)
+        SFXManager():Play(SoundEffect.SOUND_POWERUP1)
+        ultimate.notified = true
+        return true
+    end
+
+    local function giveUltimateRewards()
+        local ultimate = state.ultimate
+        if not ultimate or ultimate.delivered then return false end
+        local room, level = game:GetRoom(), game:GetLevel()
+        local frame = room:GetFrameCount()
+        if frame < 1 or level:GetCurrentRoomIndex() < 0 or game:GetNumPlayers() == 0 then return false end
+
+        local descriptor = level:GetCurrentRoomDesc()
+        local roomKey = descriptor.SpawnSeed .. ":" .. descriptor.ListIndex
+        if lastRewardRoom == roomKey and frame % 15 ~= 0 then return false end
+        lastRewardRoom = roomKey
+
+        local prepared = false
+        if not ultimate.options then
+            ultimate.options = rewards.draw(game, seededRng(state.seed, 0x7539))
+            prepared = ultimate.options ~= nil
+        end
+        if ultimate.options and rewards.spawn(game, ultimate.options, room:GetCenterPos()) then
+            ultimate.delivered = true
+            return true
+        end
+        return prepared
     end
 
     local function checkRoom()
@@ -81,6 +194,7 @@ return function(mod, game)
 
     local function onGameStarted(isContinued)
         local seed = game:GetSeeds():GetStartSeed()
+        lastRewardRoom = nil
         state = { seed = seed, unlocked = false, playerIndex = 0, notified = false, visited = {}, acquired = {} }
         if isContinued and mod:HasData() then
             local ok, saved = pcall(json.decode, mod:LoadData())
@@ -91,25 +205,44 @@ return function(mod, game)
                 state.notified = saved.notified == true
                 state.visited = saved.visited
                 if type(saved.acquired) == "table" then state.acquired = saved.acquired end
+                local ultimate = saved.ultimate
+                if type(ultimate) == "table" and buffs[ultimate.buff] and type(ultimate.playerIndex) == "number" then
+                    state.ultimate = {
+                        buff = ultimate.buff,
+                        playerIndex = math.max(0, math.floor(ultimate.playerIndex)),
+                        notified = ultimate.notified == true,
+                        delivered = ultimate.delivered == true,
+                        options = type(ultimate.options) == "table" and #ultimate.options == 5 and ultimate.options or nil,
+                    }
+                end
             end
         end
-        if recordInventory() then save() end
+        local changed, _, collector = recordInventory()
+        local awarded = prepareUltimate(collector)
+        refreshUltimate()
+        if changed or awarded then save() end
     end
 
     local function onUpdate()
         if not state then return end
-        local changed, unlocked = recordInventory()
+        local changed, unlocked, collector = recordInventory()
+        local awarded = prepareUltimate(collector)
+        if awarded then refreshUltimate() end
         local announced = announceSet()
-        if checkRoom() or changed or announced then save() end
+        local ultimateAnnounced = announceUltimate()
+        local roomChanged = checkRoom()
+        local rewardChanged = giveUltimateRewards()
+        if changed or awarded or announced or ultimateAnnounced or roomChanged or rewardChanged then save() end
         return unlocked
     end
 
     local function onGameExit(shouldSave)
         if shouldSave and state then
-            recordInventory()
+            local _, _, collector = recordInventory()
+            prepareUltimate(collector)
             save()
         end
-        state = nil
+        state, lastRewardRoom = nil, nil
     end
 
     local function isUnlocked()
@@ -141,6 +274,6 @@ return function(mod, game)
 
     return {
         onGameStarted = onGameStarted, onUpdate = onUpdate, onGameExit = onGameExit,
-        isUnlocked = isUnlocked, onGetCollectible = onGetCollectible,
+        isUnlocked = isUnlocked, onGetCollectible = onGetCollectible, onEvaluateCache = onEvaluateCache,
     }
 end

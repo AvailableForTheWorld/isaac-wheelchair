@@ -9,12 +9,16 @@
 
 成套后，子宫、尸宫、教堂和阴间也可生成星象房。星象道具池耗尽时，优先回补本局尚未拿过的原版星象道具。
 
+集齐全部 11 件星象道具会触发「十一星齐聚」。参照安慰奖强化当前相对最弱的一项属性，并从宝箱房、恶魔房、天使房、隐藏房和究极隐藏房各生成一件 4 级道具，五选一。
+
 Replaces regular Treasure Rooms with Planetariums, including their room type, appearance, and item pool. Supports normal, XL and Greed floors, while preserving quest rooms such as the mirror world's Knife Piece room.
 
 Collect three distinct vanilla Planetarium items to unlock the Planetary Set and show its transformation banner. New Planetariums then spawn two to five supplies based on what the character can use. Higher Luck increases the chances of extra or golden pickups. When basic resources are plentiful, the set prioritizes Soul Hearts, cards, Soul Stones, and trinkets.
 
-The set can also add a Planetarium in the Womb, Corpse, Cathedral, and Sheol. An exhausted Planetarium pool can offer a vanilla Planetarium item that has yet to be picked up in the run.</description>
-    <version>1.3.1</version>
+The set can also add a Planetarium in the Womb, Corpse, Cathedral, and Sheol. An exhausted Planetarium pool can offer a vanilla Planetarium item that has yet to be picked up in the run.
+
+Collect all 11 Planetarium items to trigger Planetary Convergence. Boost your weakest eligible stat for the rest of the run using a Consolation Prize-style comparison, then choose one of five Quality 4 items drawn from the Treasure, Devil, Angel, Secret, and Ultra Secret Room pools.</description>
+    <version>1.4.1</version>
     <visibility>Public</visibility>
     <tag id="Lua"/>
     <tag id="Rooms"/>

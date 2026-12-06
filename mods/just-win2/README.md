@@ -22,6 +22,12 @@
 
 星象房正式抽取时，如果原版星象池确实耗尽并转入备用池，模组从本局尚未拿过的原版星象道具里回补一件。拿齐全部 11 件后，沿用原版备用池。本局拿取记录随续玩保存。1.2.0 的续玩存档从更新时持有的星象道具开始补记。
 
+## 十一星齐聚
+
+本局实际拿过全部 11 件不同的原版星象房道具后，触发一次终极奖励。按安慰奖的公式比较完成时的移速、攻速与伤害，并用 `2.5 + 0.75 × 幸运值` 将幸运纳入同一次比较。给分数最低的可提升属性发放本局强化，分别是移速至少 2.00、攻速至少每秒 5 发、伤害乘以 1.6，或幸运值至少 30。分数极接近时，沿用安慰奖的随机微调规则。
+
+宝箱房、恶魔房、天使房、隐藏房和究极隐藏房的道具池各提供一件 4 级道具。五件同时出现在房间内，拿走一件后其余四件消失。奖励状态和属性强化随续玩保存。
+
 ## 安装
 
 关闭游戏，在仓库根目录运行以下命令，再在 Mods 菜单启用「假如我直接赢 2」。
@@ -32,4 +38,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Mod.ps1 -Mod just-
 
 ## 验证
 
-从仓库根目录运行 `lua tests/just-win2_spec.lua`、`lua tests/just-win2_set_spec.lua`、`lua tests/just-win2_supplies_spec.lua` 和 `lua tests/just-win2_late_planetarium_spec.lua`。
+从仓库根目录运行 `lua tests/just-win2_spec.lua`、`lua tests/just-win2_set_spec.lua`、`lua tests/just-win2_supplies_spec.lua`、`lua tests/just-win2_late_planetarium_spec.lua`、`lua tests/just-win2_ultimate_spec.lua` 和 `lua tests/just-win2_ultimate_rewards_spec.lua`。
