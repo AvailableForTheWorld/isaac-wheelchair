@@ -8,7 +8,7 @@ local function equal(actual, expected, message)
         .. ", got " .. tostring(actual))
 end
 
-local STARTED, NEW_LEVEL, NEW_ROOM, EXIT, UPDATE = 15, 18, 19, 17, 1
+local STARTED, NEW_LEVEL, NEW_ROOM, EXIT, UPDATE, GET_COLLECTIBLE = 15, 18, 19, 17, 1, 63
 local NORMAL, SHOP, TREASURE, PLANETARIUM = 1, 2, 4, 24
 local SQUARE, HORIZONTAL, VERTICAL = 1, 2, 3
 local NO_DIRECTION, NO_DOOR, FADE, DEBUG_ROOM = -1, -1, 1, -3
@@ -95,10 +95,32 @@ local function harness(useRoomConfig)
     end
     local env = setmetatable({
         include = function(path)
-            assert(path == "scripts/planetarium-set")
-            return function()
-                return { onGameStarted = function() end, onUpdate = function() end, onGameExit = function() end }
+            if path == "scripts/late-planetarium" then
+                return {
+                    needsRoom = function(_, _, _, dimension)
+                        return dimension == 0 and h.lateStage and not h.lateRoom
+                    end,
+                    addRoom = function(_, _, data)
+                        h.lateRoom = h.add(81, 0, data)
+                        return h.lateRoom
+                    end,
+                }
+            elseif path == "scripts/planetarium-set" then
+                return function()
+                    return {
+                        onGameStarted = function() end, onGameExit = function() end,
+                        onUpdate = function()
+                            if h.unlockNextUpdate then
+                                h.unlockNextUpdate, h.setUnlocked = false, true
+                                return true
+                            end
+                        end,
+                        isUnlocked = function() return h.setUnlocked == true end,
+                        onGetCollectible = function() return h.poolFallback end,
+                    }
+                end
             end
+            error("unexpected script " .. path)
         end,
         RoomType = { ROOM_DEFAULT = NORMAL, ROOM_SHOP = SHOP, ROOM_TREASURE = TREASURE, ROOM_PLANETARIUM = PLANETARIUM },
         RoomShape = { ROOMSHAPE_1x1 = SQUARE, ROOMSHAPE_IH = HORIZONTAL, ROOMSHAPE_IV = VERTICAL },
@@ -113,6 +135,7 @@ local function harness(useRoomConfig)
         ModCallbacks = {
             MC_POST_GAME_STARTED = STARTED, MC_POST_NEW_LEVEL = NEW_LEVEL,
             MC_POST_NEW_ROOM = NEW_ROOM, MC_PRE_GAME_EXIT = EXIT, MC_POST_UPDATE = UPDATE,
+            MC_POST_GET_COLLECTIBLE = GET_COLLECTIBLE,
         },
         StbType = useRoomConfig and { SPECIAL_ROOMS = 0 } or nil,
         RoomConfig = useRoomConfig and { GetRoomByStageTypeAndVariant = function(stage, roomType, variant)
@@ -332,5 +355,25 @@ equal(#direct.configLookups, 3, "a direct template API is used when available")
 equal(directTreasure.Data.Type, PLANETARIUM, "the direct lookup preserves native room conversion")
 equal(#direct.commands, 0, "direct lookup does not schedule debug gotos")
 equal(#direct.transitions, 0, "direct lookup needs no startup fade")
+
+local late = harness()
+late.setUnlocked, late.lateStage, late.stageCinematic, late.roomFrame = true, true, true, 0
+late.add(80, 0, layout(NORMAL, SQUARE, 15), 1)
+late.run(STARTED, true)
+equal(late.lateRoom.Data.Type, PLANETARIUM, "a continued eligible floor gets a planetarium while loading")
+equal(#late.transitions, 0, "the stage cinematic blocks the late room's template warp")
+late.run(NEW_LEVEL)
+equal(#late.rooms, 2, "the level callback does not duplicate an existing late room")
+late.poolFallback = 598
+equal(late.run(GET_COLLECTIBLE, 25, 26, true, 377), 598, "the native pool callback delegates to the set module")
+
+local unlockLate = harness(true)
+unlockLate.lateStage = true
+unlockLate.add(80, 0, layout(NORMAL, SQUARE, 15), 1)
+unlockLate.run(STARTED, false)
+equal(unlockLate.lateRoom, nil, "an eligible floor has no additional room before the set is unlocked")
+unlockLate.unlockNextUpdate = true
+unlockLate.run(UPDATE)
+equal(unlockLate.lateRoom.Data.Type, PLANETARIUM, "unlocking on the current late floor also runs room placement")
 
 print("Just Win 2: " .. checks .. " checks passed")

@@ -2,10 +2,11 @@ local json = require("json")
 local supplies = include("scripts/supplies")
 local firstPlanet = CollectibleType.COLLECTIBLE_SOL
 local lastPlanet = CollectibleType.COLLECTIBLE_PLUTO
+local planetariumPool = ItemPoolType.POOL_PLANETARIUM
 
-local function supplyRng(spawnSeed)
+local function seededRng(spawnSeed, salt)
     local rng = RNG()
-    local seed = (spawnSeed ~ 0x4f97) & 0x7fffffff
+    local seed = (spawnSeed ~ salt) & 0x7fffffff
     rng:SetSeed(seed == 0 and 1 or seed, 35)
     return rng
 end
@@ -17,22 +18,28 @@ return function(mod, game)
         mod:SaveData(json.encode(state))
     end
 
-    local function unlockSet()
-        if state.unlocked then return false end
-
+    local function recordInventory()
+        local changed, unlocked = false, false
         for index = 0, game:GetNumPlayers() - 1 do
             local player = Isaac.GetPlayer(index)
             local count = 0
             for id = firstPlanet, lastPlanet do
-                if player:GetCollectibleNum(id, true) > 0 then count = count + 1 end
-                if count == 3 then
-                    state.unlocked = true
-                    state.playerIndex = index
-                    return true
+                if player:GetCollectibleNum(id, true) > 0 then
+                    count = count + 1
+                    local key = tostring(id)
+                    if not state.acquired[key] then
+                        state.acquired[key] = true
+                        changed = true
+                    end
                 end
             end
+            if not state.unlocked and count >= 3 then
+                state.unlocked = true
+                state.playerIndex = index
+                changed, unlocked = true, true
+            end
         end
-        return false
+        return changed, unlocked
     end
 
     local function announceSet()
@@ -67,40 +74,73 @@ return function(mod, game)
         state.visited[key] = true
         if state.unlocked then
             local index = math.min(state.playerIndex, playerCount - 1)
-            supplies.spawn(game, Isaac.GetPlayer(index), supplyRng(descriptor.SpawnSeed))
+            supplies.spawn(game, Isaac.GetPlayer(index), seededRng(descriptor.SpawnSeed, 0x4f97))
         end
         return true
     end
 
     local function onGameStarted(isContinued)
         local seed = game:GetSeeds():GetStartSeed()
-        state = { seed = seed, unlocked = false, playerIndex = 0, notified = false, visited = {} }
-        if not isContinued or not mod:HasData() then return end
-
-        local ok, saved = pcall(json.decode, mod:LoadData())
-        if ok and type(saved) == "table" and saved.seed == seed and type(saved.unlocked) == "boolean"
-            and type(saved.playerIndex) == "number" and type(saved.visited) == "table" then
-            state.unlocked = saved.unlocked
-            state.playerIndex = math.max(0, math.floor(saved.playerIndex))
-            state.notified = saved.notified == true
-            state.visited = saved.visited
+        state = { seed = seed, unlocked = false, playerIndex = 0, notified = false, visited = {}, acquired = {} }
+        if isContinued and mod:HasData() then
+            local ok, saved = pcall(json.decode, mod:LoadData())
+            if ok and type(saved) == "table" and saved.seed == seed and type(saved.unlocked) == "boolean"
+                and type(saved.playerIndex) == "number" and type(saved.visited) == "table" then
+                state.unlocked = saved.unlocked
+                state.playerIndex = math.max(0, math.floor(saved.playerIndex))
+                state.notified = saved.notified == true
+                state.visited = saved.visited
+                if type(saved.acquired) == "table" then state.acquired = saved.acquired end
+            end
         end
+        if recordInventory() then save() end
     end
 
     local function onUpdate()
         if not state then return end
-        local unlocked = unlockSet()
+        local changed, unlocked = recordInventory()
         local announced = announceSet()
-        if checkRoom() or unlocked or announced then save() end
+        if checkRoom() or changed or announced then save() end
+        return unlocked
     end
 
     local function onGameExit(shouldSave)
         if shouldSave and state then
-            unlockSet()
+            recordInventory()
             save()
         end
         state = nil
     end
 
-    return { onGameStarted = onGameStarted, onUpdate = onUpdate, onGameExit = onGameExit }
+    local function isUnlocked()
+        return state ~= nil and state.unlocked
+    end
+
+    local function onGetCollectible(_, selected, poolType, decrease, seed)
+        if not state or poolType ~= planetariumPool or not decrease then return end
+        if game:GetRoom():GetType() ~= RoomType.ROOM_PLANETARIUM or game:GetLevel():GetCurrentRoomIndex() < 0 then return end
+
+        -- The native draw calls the backup pool when the requested pool runs out.
+        -- The callback retains the request, but GetLastPool reports the backup.
+        local actualPool = game:GetItemPool():GetLastPool()
+        if actualPool ~= ItemPoolType.POOL_TREASURE and actualPool ~= ItemPoolType.POOL_GREED_TREASURE then return end
+        if selected == CollectibleType.COLLECTIBLE_BIBLE or selected == CollectibleType.COLLECTIBLE_MAGIC_SKIN then return end
+        local config = Isaac.GetItemConfig()
+        local item = config:GetCollectible(selected)
+        if item and item:HasTags(ItemConfig.TAG_QUEST) then return end
+        for index = 0, game:GetNumPlayers() - 1 do
+            if Isaac.GetPlayer(index):HasCollectible(CollectibleType.COLLECTIBLE_CHAOS) then return end
+        end
+
+        local unpicked = {}
+        for id = firstPlanet, lastPlanet do
+            if not state.acquired[tostring(id)] and config:GetCollectible(id) then unpicked[#unpicked + 1] = id end
+        end
+        if #unpicked > 0 then return unpicked[seededRng(seed, 0x3372):RandomInt(#unpicked) + 1] end
+    end
+
+    return {
+        onGameStarted = onGameStarted, onUpdate = onUpdate, onGameExit = onGameExit,
+        isUnlocked = isUnlocked, onGetCollectible = onGetCollectible,
+    }
 end

@@ -7,10 +7,14 @@
 
 集齐 3 件不同的原版星象房道具即可激活星象套，并播放成套提示。之后的新星象房按当前需求生成 2–5 个额外补给。幸运值越高，额外补给和金色掉落越容易出现。资源充足时优先生成魂心、卡牌、魂石和饰品，并为里罗等特殊角色选择可用的补给。
 
+成套后，子宫、尸宫、教堂和阴间也可生成星象房。星象道具池耗尽时，优先回补本局尚未拿过的原版星象道具。
+
 Replaces regular Treasure Rooms with Planetariums, including their room type, appearance, and item pool. Supports normal, XL and Greed floors, while preserving quest rooms such as the mirror world's Knife Piece room.
 
-Collect three distinct vanilla Planetarium items to unlock the Planetary Set and show its transformation banner. New Planetariums then spawn two to five supplies based on what the character can use. Higher Luck increases the chances of extra or golden pickups. When basic resources are plentiful, the set prioritizes Soul Hearts, cards, Soul Stones, and trinkets.</description>
-    <version>1.2.0</version>
+Collect three distinct vanilla Planetarium items to unlock the Planetary Set and show its transformation banner. New Planetariums then spawn two to five supplies based on what the character can use. Higher Luck increases the chances of extra or golden pickups. When basic resources are plentiful, the set prioritizes Soul Hearts, cards, Soul Stones, and trinkets.
+
+The set can also add a Planetarium in the Womb, Corpse, Cathedral, and Sheol. An exhausted Planetarium pool can offer a vanilla Planetarium item that has yet to be picked up in the run.</description>
+    <version>1.3.1</version>
     <visibility>Public</visibility>
     <tag id="Lua"/>
     <tag id="Rooms"/>

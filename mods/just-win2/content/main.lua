@@ -1,6 +1,7 @@
 local mod = RegisterMod("假如我直接赢 2", 1)
 local game = Game()
 local starSet = include("scripts/planetarium-set")(mod, game)
+local latePlanetarium = include("scripts/late-planetarium")
 local treasureType = RoomType.ROOM_TREASURE
 local planetariumType = RoomType.ROOM_PLANETARIUM
 local layoutVariants = {
@@ -118,9 +119,11 @@ local function convertRooms(duringLoad)
     pending = false
     roomCount = rooms.Size
     local targets = findTargets(level, rooms, current)
+    local needsLateRoom = #targets == 0 and starSet.isUnlocked()
+        and latePlanetarium.needsRoom(game, level, rooms, dimension)
     -- On a floor transition, the engine loads the debug descriptor but blocks
     -- starting a room transition while the stage animation is in progress.
-    local cancelWarp = #targets > 0 and prepareLayouts(level)
+    local cancelWarp = (#targets > 0 or needsLateRoom) and prepareLayouts(level)
     local changed = false
     for _, target in ipairs(targets) do
         local original = target.Data
@@ -131,6 +134,11 @@ local function convertRooms(duringLoad)
         end
     end
 
+    local square = layouts[RoomShape.ROOMSHAPE_1x1]
+    if needsLateRoom and square and latePlanetarium.addRoom(level, rooms, square, room) then
+        roomCount = level:GetRooms().Size
+        changed = true
+    end
     if changed then
         refreshDoors(level, room, current.Data.Type, dimension)
         level:UpdateVisibility()
@@ -145,7 +153,7 @@ end
 
 local function onPostUpdate()
     if not active or converting then return end
-    starSet.onUpdate()
+    if starSet.onUpdate() then pending = true end
     convertRooms(false)
 end
 
@@ -179,3 +187,4 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, onNewLevel)
 mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, requestRefresh)
 mod:AddCallback(ModCallbacks.MC_POST_UPDATE, onPostUpdate)
 mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, onGameExit)
+mod:AddPriorityCallback(ModCallbacks.MC_POST_GET_COLLECTIBLE, CallbackPriority.EARLY, starSet.onGetCollectible)
