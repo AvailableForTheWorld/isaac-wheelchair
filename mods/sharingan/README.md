@@ -19,7 +19,9 @@ There is no Combat page and no Left/Right page navigation.
 
 ## Monster health bars
 
-At the start or continuation of a run, Sharingan silently grants the main player the real Spider Mod collectible when it is not already owned. Isaac therefore provides Spider Mod's exact native enemy health bars and damage numbers. Sharingan immediately removes the robot familiar created by its supplied copy, so that robot is not rendered and cannot apply its contact effects or room-clear drops. The internal grant has no pickup animation and does not add transformation progress, though it can still appear in item-list mods because native Spider Mod ownership is required for the native display. If the player later collects a genuine Spider Mod, Sharingan removes its supplied copy without reducing the real pickup's transformation progress; the player's genuine robot and native display then work normally.
+Enemy health bars and damage numbers are enabled by default. In **Mod Config Menu → Sharingan → Display → Enemy health bars**, you can turn them off or back on during a run. The Chinese menu shows **Sharingan → 显示 → 小怪血条**.
+
+While enabled, Sharingan silently grants the main player the real Spider Mod collectible if they do not already own it. Isaac draws the native enemy health bars and damage numbers. Sharingan removes the robot familiar created by its supplied copy before it can appear or apply its contact effects or room-clear drops. The grant has no pickup animation or transformation progress, though it can appear in item-list mods. Turning the setting off removes Sharingan's copy. If the player collects their own Spider Mod, Sharingan preserves the pickup, its transformation progress, and its native display and familiar.
 
 ## Complete, shape-aware floor map
 
@@ -52,9 +54,9 @@ Boss Rooms are marked directly on the map with a black `B` and are omitted from 
 
 ## Performance and persistence
 
-Sharingan registers no damage, kill, NPC-render, pickup, item-use, pedestal, or gameplay-input callbacks. Enemy health information is rendered entirely by Isaac's native Spider Mod behavior. Its per-frame update only checks the configurable overlay shortcut. Room entry only records the current room ID and refreshes the small generated-floor descriptor list when its size changes.
+Sharingan registers no damage, kill, NPC-render, pickup, item-use, pedestal, or gameplay-input callbacks. Isaac renders enemy health information through its native Spider Mod behavior. Sharingan checks for overlay shortcut input and synchronizes the supplied Spider Mod collectible during gameplay updates. Room entry records the current room ID and refreshes the generated-floor descriptor list when its size changes.
 
-Save schema 3 retains only the overlay preference and floor-map visit state. Loading this version migrates an older save and permanently drops all legacy combat and statistical history on the next save. Sharingan does not read or modify Steam userdata or Isaac's persistent game-save files.
+Mod Config Menu stores the enemy health bar setting. Sharingan's save schema 3 retains the overlay preference, floor-map visit state, and ownership of the supplied Spider Mod. Loading this version migrates an older save and permanently drops all legacy combat and statistical history on the next save. Sharingan does not read or modify Steam userdata or Isaac's persistent game-save files.
 
 ## Local installation
 

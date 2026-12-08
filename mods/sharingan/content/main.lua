@@ -41,10 +41,16 @@ local DEFAULT_CONTROLLER_SHORTCUT = 10 -- Controller.STICK_LEFT in MCM
 local MCM_CATEGORY = "Sharingan"
 local LEGACY_MCM_CATEGORY = "Beginner Ledger"
 local MCM_SUBCATEGORY = "Controls"
+local ENEMY_HEALTH_BARS_SETTING = "EnemyHealthBars"
 
 local MCM_TRANSLATIONS = {
     en = {
-        categoryInfo = "Configure how the generated floor map is opened.",
+        categoryInfo = "Configure the floor map shortcuts and enemy health bars.",
+        display = "Display",
+        enemyHealthBars = "Enemy health bars",
+        enemyHealthBarsHelp = "Show the health bars and damage numbers provided by Spider Mod.",
+        enabled = "On",
+        disabled = "Off",
         title = "Map controls",
         keyboardShortcut = "Keyboard shortcut",
         keyboardHelp = "Press a keyboard key to open or close the floor map. Go back without choosing a key to unbind it.",
@@ -53,7 +59,12 @@ local MCM_TRANSLATIONS = {
         defaults = "Defaults: F6 / Left Stick click",
     },
     zh = {
-        categoryInfo = "配置生成楼层地图的打开方式。",
+        categoryInfo = "配置楼层地图快捷键和小怪血条。",
+        display = "显示",
+        enemyHealthBars = "小怪血条",
+        enemyHealthBarsHelp = "显示机械蜘蛛提供的小怪血条和伤害数字。",
+        enabled = "开启",
+        disabled = "关闭",
         title = "地图控制",
         keyboardShortcut = "键盘快捷键",
         keyboardHelp = "按下一个键盘按键，将其设为楼层地图开关。不选择按键并返回即可解除绑定。",
@@ -110,13 +121,21 @@ if mcmLoaded then
     )
     MCM.AddSpace(MCM_CATEGORY, MCM_SUBCATEGORY)
     MCM.AddText(MCM_CATEGORY, MCM_SUBCATEGORY, text.defaults)
+    MCM.AddBooleanSetting(
+        MCM_CATEGORY,
+        text.display,
+        ENEMY_HEALTH_BARS_SETTING,
+        true,
+        text.enemyHealthBars,
+        { [true] = text.enabled, [false] = text.disabled },
+        text.enemyHealthBarsHelp
+    )
 end
 
-local function getConfiguredShortcut(attribute, defaultValue)
-    if mcmLoaded
-        and MCM.Config[MCM_CATEGORY] ~= nil
-        and type(MCM.Config[MCM_CATEGORY][attribute]) == "number" then
-        return MCM.Config[MCM_CATEGORY][attribute]
+local function getConfiguredSetting(attribute, defaultValue)
+    local config = mcmLoaded and MCM.Config[MCM_CATEGORY]
+    if config and type(config[attribute]) == type(defaultValue) then
+        return config[attribute]
     end
     return defaultValue
 end
@@ -441,7 +460,7 @@ local function rawKeyPressed(key)
 end
 
 local function keyboardShortcutTriggered()
-    local shortcut = getConfiguredShortcut("KeyboardShortcut", DEFAULT_KEYBOARD_SHORTCUT)
+    local shortcut = getConfiguredSetting("KeyboardShortcut", DEFAULT_KEYBOARD_SHORTCUT)
     if shortcut ~= trackedKeyboardShortcut then
         keyboardShortcutPressed = false
         trackedKeyboardShortcut = shortcut
@@ -454,7 +473,7 @@ local function keyboardShortcutTriggered()
 end
 
 local function controllerShortcutTriggered()
-    local shortcut = getConfiguredShortcut("ControllerShortcut", DEFAULT_CONTROLLER_SHORTCUT)
+    local shortcut = getConfiguredSetting("ControllerShortcut", DEFAULT_CONTROLLER_SHORTCUT)
     if shortcut ~= trackedControllerShortcut then
         controllerShortcutPressedByIndex = {}
         trackedControllerShortcut = shortcut
@@ -500,13 +519,14 @@ end
 
 local function synchronizeNativeSpiderMod()
     if not run or game:GetNumPlayers() == 0 then return end
+    local enabled = getConfiguredSetting(ENEMY_HEALTH_BARS_SETTING, true)
     local player = Isaac.GetPlayer(0)
     local itemCount = player:GetCollectibleNum(
         CollectibleType.COLLECTIBLE_SPIDER_MOD,
         true
     )
 
-    if itemCount == 0 then
+    if enabled and itemCount == 0 then
         -- FirstTimePickingUp=false grants the real passive immediately without
         -- a pickup animation or transformation progress. Isaac then owns all
         -- Spider Mod rendering and familiar behavior.
@@ -518,22 +538,24 @@ local function synchronizeNativeSpiderMod()
             0,
             false
         )
-    elseif run.spiderModGranted and itemCount > 1 then
-        -- The player has now collected a genuine copy. Remove the one supplied
-        -- by Sharingan without reducing the transformation progress earned by
-        -- the real pickup. One native Spider Mod remains and owns the display.
-        player:RemoveCollectible(
-            CollectibleType.COLLECTIBLE_SPIDER_MOD,
-            true,
-            ActiveSlot.SLOT_PRIMARY,
-            false
-        )
+        return true
+    elseif run.spiderModGranted and (not enabled or itemCount > 1) then
+        -- Remove only Sharingan's copy, preserving progress from real pickups.
+        if itemCount > 0 then
+            player:RemoveCollectible(
+                CollectibleType.COLLECTIBLE_SPIDER_MOD,
+                true,
+                ActiveSlot.SLOT_PRIMARY,
+                false
+            )
+        end
         run.spiderModGranted = false
-        -- The mod-supplied familiar is suppressed. Re-evaluate once so the
-        -- genuinely collected Spider Mod can create its own visible familiar.
-        player:AddCacheFlags(CacheFlag.CACHE_FAMILIARS)
-        player:EvaluateItems()
-        savePersistentData()
+        if itemCount > 1 then
+            -- Restore the familiar from the genuine pickup after suppression.
+            player:AddCacheFlags(CacheFlag.CACHE_FAMILIARS)
+            player:EvaluateItems()
+        end
+        return true
     end
 end
 
@@ -587,7 +609,7 @@ end
 
 function BeginnerLedger:OnUpdate()
     if not run or game:GetNumPlayers() == 0 then return end
-    synchronizeNativeSpiderMod()
+    if synchronizeNativeSpiderMod() then savePersistentData() end
     updateOverlayControls()
 end
 
