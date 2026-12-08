@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<items gfxroot="gfx/items/" version="1">
+    <active id="911" name="金稿子" description="使用数据矿工" gfx="jw3_golden_dataminer.png"
+        quality="4" maxcharges="4" hidden="true" craftquality="-1" />
+    <passive id="912" name="错误数据·棱镜" description="伤害和射速上升" gfx="jw3_positive_glitch_01.png"
+        quality="3" hidden="true" craftquality="-1" cache="damage firedelay" />
+    <passive id="913" name="错误数据·脉冲" description="伤害和射程上升，获得 3 个炸弹" gfx="jw3_positive_glitch_02.png"
+        quality="3" hidden="true" craftquality="-1" cache="damage range" bombs="3" />
+    <passive id="914" name="错误数据·回声" description="射速和幸运上升" gfx="jw3_positive_glitch_03.png"
+        quality="3" hidden="true" craftquality="-1" cache="firedelay luck" />
+    <passive id="915" name="错误数据·疾行" description="移速和射速上升" gfx="jw3_positive_glitch_04.png"
+        quality="3" hidden="true" craftquality="-1" cache="speed firedelay" />
+    <passive id="916" name="错误数据·透镜" description="射程和射速上升" gfx="jw3_positive_glitch_05.png"
+        quality="3" hidden="true" craftquality="-1" cache="range firedelay" />
+    <passive id="917" name="错误数据·偏移" description="伤害和移速上升" gfx="jw3_positive_glitch_06.png"
+        quality="3" hidden="true" craftquality="-1" cache="damage speed" />
+    <passive id="918" name="错误数据·缓存" description="伤害和幸运上升，获得 8 枚硬币" gfx="jw3_positive_glitch_07.png"
+        quality="3" hidden="true" craftquality="-1" cache="damage luck" coins="8" />
+    <passive id="919" name="错误数据·溢出" description="射程和幸运上升" gfx="jw3_positive_glitch_08.png"
+        quality="3" hidden="true" craftquality="-1" cache="range luck" />
+    <passive id="920" name="错误数据·光谱" description="伤害和射程上升" gfx="jw3_positive_glitch_09.png"
+        quality="3" hidden="true" craftquality="-1" cache="damage range" />
+    <passive id="921" name="错误数据·时钟" description="射速和移速上升" gfx="jw3_positive_glitch_10.png"
+        quality="3" hidden="true" craftquality="-1" cache="firedelay speed" />
+    <passive id="922" name="错误数据·密钥" description="射速和幸运上升，获得 4 把钥匙" gfx="jw3_positive_glitch_11.png"
+        quality="3" hidden="true" craftquality="-1" cache="firedelay luck" keys="4" />
+    <passive id="923" name="错误数据·分流" description="伤害、射速和移速上升" gfx="jw3_positive_glitch_12.png"
+        quality="3" hidden="true" craftquality="-1" cache="damage firedelay speed" />
+</items>

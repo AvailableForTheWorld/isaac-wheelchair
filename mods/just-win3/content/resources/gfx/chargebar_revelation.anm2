@@ -1,0 +1,89 @@
+<AnimatedActor>
+    <Info CreatedBy="Just Win 3" Version="9" Fps="30" />
+    <Content>
+        <Spritesheets>
+            <Spritesheet Path="ui/justwin3_diamond.png" Id="0" />
+        </Spritesheets>
+        <Layers>
+            <Layer Name="bg" Id="0" SpritesheetId="0" />
+            <Layer Name="bar" Id="1" SpritesheetId="0" />
+            <Layer Name="circle" Id="2" SpritesheetId="0" />
+        </Layers>
+        <Nulls />
+        <Events />
+    </Content>
+    <Animations DefaultAnimation="Charging">
+        <Animation Name="Charging" FrameNum="101" Loop="false">
+            <RootAnimation>
+                <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="101" />
+            </RootAnimation>
+            <LayerAnimations>
+                <LayerAnimation LayerId="0" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="101" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+                <LayerAnimation LayerId="1" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="101" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+                <LayerAnimation LayerId="2" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="101" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+            </LayerAnimations>
+            <NullAnimations />
+            <Triggers />
+        </Animation>
+        <Animation Name="StartCharged" FrameNum="12" Loop="false">
+            <RootAnimation>
+                <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="12" />
+            </RootAnimation>
+            <LayerAnimations>
+                <LayerAnimation LayerId="0" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="12" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+                <LayerAnimation LayerId="1" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="12" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+                <LayerAnimation LayerId="2" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="12" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+            </LayerAnimations>
+            <NullAnimations />
+            <Triggers />
+        </Animation>
+        <Animation Name="Charged" FrameNum="6" Loop="true">
+            <RootAnimation>
+                <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="6" />
+            </RootAnimation>
+            <LayerAnimations>
+                <LayerAnimation LayerId="0" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="6" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+                <LayerAnimation LayerId="1" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="6" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+                <LayerAnimation LayerId="2" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="6" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+            </LayerAnimations>
+            <NullAnimations />
+            <Triggers />
+        </Animation>
+        <Animation Name="Disappear" FrameNum="9" Loop="false">
+            <RootAnimation>
+                <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="9" />
+            </RootAnimation>
+            <LayerAnimations>
+                <LayerAnimation LayerId="0" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="9" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+                <LayerAnimation LayerId="1" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="9" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+                <LayerAnimation LayerId="2" Visible="false">
+                    <Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Visible="false" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="0" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false" Delay="9" XPivot="0" YPivot="0" XCrop="0" YCrop="0" Width="1" Height="1" />
+                </LayerAnimation>
+            </LayerAnimations>
+            <NullAnimations />
+            <Triggers />
+        </Animation>
+    </Animations>
+</AnimatedActor>

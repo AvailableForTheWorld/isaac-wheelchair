@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+    <name>假如我直接赢 3</name>
+    <directory>just-win3</directory>
+    <id>3852765196</id>
+    <description>把原版 4 级道具和数据破解（红稿子）升级成钻石品质。钻石道具强化一批原版道具的效果。
+
+Upgrades native Quality 4 collectibles and Dataminer to Diamond tier, with a black Quality 5 badge, a subtle sparkle, and stronger effects for a selection of vanilla items.</description>
+    <version>0.1.29</version>
+    <visibility>Public</visibility>
+    <tag id="Lua"/>
+    <tag id="Items"/>
+    <tag id="Tweaks"/>
+</metadata>
