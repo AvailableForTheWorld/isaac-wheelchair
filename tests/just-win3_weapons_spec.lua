@@ -52,6 +52,8 @@ end
 local items, callbacks, tears, beams, enemies, bars = {}, {}, {}, {}, {}, {}
 local C, T, E, M = CollectibleType, TearFlags, EffectVariant, ModCallbacks
 local aim = Vector.Zero
+local controllerAim = {}
+local primaryWeapon = WeaponType.WEAPON_TEARS
 local frame = 0
 local renderMode = RenderMode.RENDER_NORMAL
 local room = {
@@ -73,17 +75,18 @@ local function emit(callback, first, ...)
 end
 
 local player = entity({ Type = EntityType.ENTITY_PLAYER, Position = Vector.Zero, PositionOffset = Vector.Zero,
-    Visible = true, Damage = 8,
+    Visible = true, Damage = 8, ControllerIndex = 0,
     MaxFireDelay = 2, TearRange = 200, ShotSpeed = 1, TearFlags = 0, hash = 4757 })
 function player:ToPlayer() return self end
 function player:GetCollectibleNum(id) return items[id] or 0 end
 function player:HasCollectible(id) return self:GetCollectibleNum(id) > 0 end
-function player:HasWeaponType(kind) return kind == WeaponType.WEAPON_TEARS end
-function player:GetPlayerType() return PlayerType.PLAYER_ISAAC end
-function player:GetShootingInput() return aim end
-function player:CanShoot() return true end
-function player:AreControlsEnabled() return true end
-function player:IsDead() return false end
+function player:HasWeaponType(kind) return kind == primaryWeapon end
+function player:GetPlayerType() return self.kind or PlayerType.PLAYER_ISAAC end
+function player:GetShootingInput() return controllerAim[self.ControllerIndex] or aim end
+function player:CanShoot() return not self.blindfolded end
+function player:AreControlsEnabled() return not self.controlsDisabled end
+function player:IsDead() return self.dead == true end
+function player:IsCoopGhost() return self.coopGhost == true end
 function player:GetTearMovementInheritance() return Vector.Zero end
 
 local function newTear(flags, damage)
@@ -257,10 +260,54 @@ local native = newTear(T.TEAR_FETUS, 3.75)
 emit(M.MC_POST_FIRE_TEAR, native)
 eq(native.removed, true, 'native main-weapon fetus does not duplicate the upgraded shot')
 
-function player:HasWeaponType(kind) return kind == WeaponType.WEAPON_BRIMSTONE end
+primaryWeapon = WeaponType.WEAPON_BRIMSTONE
 local synergy = newTear(T.TEAR_FETUS, 3.75)
 emit(M.MC_POST_FIRE_TEAR, synergy)
 eq(synergy.removed, nil, 'native alternate weapon synergy survives')
 eq(synergy.CollisionDamage, 5, 'native synergy fetus damage is upgraded')
+
+emit(M.MC_POST_NEW_ROOM)
+primaryWeapon, aim = WeaponType.WEAPON_TEARS, Vector(-1, 0)
+player.kind, player.blindfolded, player.ControllerIndex = PlayerType.PLAYER_LILITH, true, 2
+player.MaxFireDelay = 2
+controllerAim[2] = Vector(0, 0.8)
+local beamCount, tearCount, barCount = #beams, #tears, #bars
+local function advancePlayerFrames(count)
+    for _ = 1, count do
+        frame = frame + 1
+        emit(M.MC_POST_PEFFECT_UPDATE, player)
+    end
+end
+
+advancePlayerFrames(4)
+eq(#beams, beamCount, 'blindfolded Revelation waits for release')
+emit(M.MC_POST_PLAYER_RENDER, player, Vector.Zero)
+eq(#bars, barCount + 1, 'blindfolded Lilith shows the Revelation charge bar')
+eq(bars[#bars].animation, 'Charged', 'shooting input charges Revelation on the blindfolded player')
+controllerAim[2] = Vector.Zero
+advancePlayerFrames(1)
+eq(#beams, beamCount + 1, 'blindfolded Lilith fires Revelation on release')
+local lilithBeam = beams[#beams]
+eq(lilithBeam.Variant, LaserVariant.LIGHT_BEAM, 'the blindfolded release fires a light beam')
+eq(lilithBeam.Angle, 90, "the beam follows Lilith's controller direction")
+eq(lilithBeam.CollisionDamage, player.Damage, "the light beam uses Lilith's current damage")
+eq(#tears, tearCount, 'Revelation input does not let blindfolded Lilith fire C Section tears')
+
+for _, inactiveState in ipairs({ 'controlsDisabled', 'dead', 'coopGhost' }) do
+    controllerAim[2] = Vector(0, 0.8)
+    advancePlayerFrames(4)
+    player[inactiveState] = true
+    advancePlayerFrames(1)
+    barCount = #bars
+    emit(M.MC_POST_PLAYER_RENDER, player, Vector.Zero)
+    eq(#bars, barCount, 'Revelation clears its charge when ' .. inactiveState)
+    controllerAim[2] = Vector.Zero
+    advancePlayerFrames(1)
+    eq(#beams, beamCount + 1, 'Revelation does not fire on release when ' .. inactiveState)
+    player[inactiveState] = nil
+    advancePlayerFrames(1)
+    eq(#beams, beamCount + 1, 'Revelation does not fire a stale charge after ' .. inactiveState)
+end
+eq(#tears, tearCount, 'inactive Lilith never fires C Section tears')
 
 print(('Just Win 3 weapons: %d checks passed'):format(checks))

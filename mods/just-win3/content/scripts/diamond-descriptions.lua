@@ -16,8 +16,8 @@ return {
         zh_cn = "2 格充能#重掷当前房间的道具底座",
     },
     [108] = {
-        en_us = "50% chance to block ordinary damage and gain about 1 second of invulnerability#Other ordinary hits cost at most half a heart#Blood donations, Devil Deal payments, and fake damage follow their normal rules",
-        zh_cn = "有 50% 概率免疫一般伤害，并获得约 1 秒受击无敌#其余一般伤害最多扣半颗心#献血、恶魔交易支付和假伤害按原规则结算",
+        en_us = "50% chance to block ordinary damage and gain about 1 second of invulnerability#Other ordinary hits cost at most half a heart#The Mausoleum entrance and other health payments follow their original rules",
+        zh_cn = "有 50% 概率免疫一般伤害，并获得约 1 秒受击无敌#其余一般伤害最多扣半颗心#陵墓刺门、献血和恶魔交易等扣血按原规则结算",
     },
     [114] = {
         en_us = "Replaces tears with a throwable knife. Charging extends its reach#Knife hits deal 6x your current damage",
@@ -124,8 +124,8 @@ return {
         zh_cn = "一次性使用。保留装备和掉落物计数，回到首层并重置计时#捡起 R 键时若换下旧主动，重开的起始房会生成一份#移入书包不算换下，补发也不保留旧充能",
     },
     [643] = {
-        en_us = "Grants flight#Hold fire for one shot interval at your current fire rate, then release a holy beam for about 1 second#The beam uses your current damage and tear effects. Your regular weapon remains usable",
-        zh_cn = "获得飞行#按当前射速蓄力一个射击间隔后松开，发射约 1 秒的圣光#光束使用当前伤害和泪弹属性，常规武器仍可使用",
+        en_us = "Grants flight#Hold fire for one shot interval at your current fire rate, then release a holy beam for about 1 second#The beam uses your current damage and tear effects#Works while blindfolded",
+        zh_cn = "获得飞行#按当前射速蓄力一个射击间隔后松开，发射约 1 秒的圣光#光束使用当前伤害和泪弹属性#蒙眼时也可蓄力发射",
     },
     [664] = {
         en_us = "+1 red heart container and full red heart heal#Pedestals cycle between their usual item and food#Food heals an extra red heart, grants a temporary damage boost and 2 lasting stat boosts, and no longer lowers speed#Lunch, Dinner, and Supper each add +0.5 tears per second",

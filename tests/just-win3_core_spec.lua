@@ -19,10 +19,10 @@ UseFlag = {
 InputHook = { IS_ACTION_PRESSED = 0, IS_ACTION_TRIGGERED = 1 }
 ButtonAction = { ACTION_ITEM = 9, ACTION_PILLCARD = 10 }
 DamageFlag = {
-    DAMAGE_NOKILL = 1 << 0, DAMAGE_EXPLOSION = 1 << 2, DAMAGE_RED_HEARTS = 1 << 5,
+    DAMAGE_NOKILL = 1 << 0, DAMAGE_EXPLOSION = 1 << 2, DAMAGE_RED_HEARTS = 1 << 5, DAMAGE_SPIKES = 1 << 7,
     DAMAGE_DEVIL = 1 << 10, DAMAGE_ISSAC_HEART = 1 << 11, DAMAGE_TNT = 1 << 12,
     DAMAGE_INVINCIBLE = 1 << 13, DAMAGE_IV_BAG = 1 << 18, DAMAGE_FAKE = 1 << 21,
-    DAMAGE_NO_MODIFIERS = 1 << 25,
+    DAMAGE_NO_MODIFIERS = 1 << 25, DAMAGE_NO_PENALTIES = 1 << 28,
 }
 EntityType = { ENTITY_PLAYER = 1, ENTITY_PICKUP = 5 }
 PickupVariant = { PICKUP_COLLECTIBLE = 100 }
@@ -564,6 +564,18 @@ end
 equal(hit(2, 0), false, "Wafer replaces a larger hit")
 equal(delivered, 1, "Replacement costs half a heart")
 equal(hit(2, DamageFlag.DAMAGE_IV_BAG), nil, "Explicit health payment still works")
+
+local fleshDoorPayment = DamageFlag.DAMAGE_SPIKES | DamageFlag.DAMAGE_INVINCIBLE
+    | DamageFlag.DAMAGE_NO_MODIFIERS | DamageFlag.DAMAGE_NO_PENALTIES
+for _, roll in ipairs({ 0.1, 0.9 }) do
+    player.rng, player.damageCooldown, delivered = roll, 0, nil
+    equal(hit(2, fleshDoorPayment), nil, "The flesh door can complete its native health payment")
+    equal(delivered, nil, "The flesh door payment does not trigger replacement damage")
+    equal(player.damageCooldown, 0, "The flesh door payment does not trigger a Wafer dodge cooldown")
+end
+
+equal(hit(2, DamageFlag.DAMAGE_SPIKES), false, "Wafer still replaces ordinary spike damage")
+equal(delivered, 1, "Ordinary spike damage is still limited to half a heart")
 
 local drawCount = 0
 local vectorMeta = {}

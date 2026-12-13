@@ -2,6 +2,8 @@ local C = CollectibleType
 local cb = ModCallbacks
 local damage = DamageFlag
 local payment = damage.DAMAGE_IV_BAG | damage.DAMAGE_DEVIL
+local fleshDoorPayment = damage.DAMAGE_SPIKES | damage.DAMAGE_INVINCIBLE
+    | damage.DAMAGE_NO_MODIFIERS | damage.DAMAGE_NO_PENALTIES
 local explosion = damage.DAMAGE_EXPLOSION | damage.DAMAGE_TNT
 local knockback = EntityFlag.FLAG_NO_KNOCKBACK
 local holyMantle = C.COLLECTIBLE_HOLY_MANTLE
@@ -136,7 +138,8 @@ return function(mod, game, getRunState)
         local data = player:GetData()
         if data.JustWin3ReplacingDamage then return end
         if not beforeMantle and preventBlastDamage(player, flags, source) == false then return false end
-        if not player:HasCollectible(C.COLLECTIBLE_WAFER) then return end
+        -- The Mausoleum entrance advances only when its original damage payment succeeds.
+        if flags & fleshDoorPayment == fleshDoorPayment or not player:HasCollectible(C.COLLECTIBLE_WAFER) then return end
 
         if player:GetCollectibleRNG(C.COLLECTIBLE_WAFER):RandomFloat() < 0.5 then
             player:SetMinDamageCooldown(30)

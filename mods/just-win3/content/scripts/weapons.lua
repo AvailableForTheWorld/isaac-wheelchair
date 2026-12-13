@@ -236,12 +236,14 @@ return function(mod, game)
         if not state then state = {}; data.JustWin3Firing = state end
 
         local frame = game:GetFrameCount()
-        local canShoot = player:AreControlsEnabled() and player:CanShoot() and not player:IsDead()
+        local canAim = player:AreControlsEnabled() and not player:IsDead() and not player:IsCoopGhost()
             and not data.JustWin3MegaBlast
-        local aim = canShoot and player:GetShootingInput() or Vector.Zero
+        -- A blindfold disables the player's tears, but Revelation still charges from their aim.
+        local canFireFetus = canAim and fetus and player:CanShoot()
+        local aim = canAim and (revelation or canFireFetus) and player:GetShootingInput() or Vector.Zero
         local shooting = aim:LengthSquared() > 0.01
         local interval = shotInterval(player)
-        if fetus and shooting then
+        if canFireFetus and shooting then
             if not state.fetusHeld then state.nextFetus = math.max(frame, state.nextFetus or frame) end
             while state.nextFetus <= frame do
                 fireFetuses(player, aim:Normalized())
@@ -250,9 +252,9 @@ return function(mod, game)
         elseif not fetus then
             state.nextFetus = nil
         end
-        state.fetusHeld = fetus and shooting
+        state.fetusHeld = canFireFetus and shooting
 
-        if not revelation or not canShoot then
+        if not revelation or not canAim then
             state.revelationStart = nil
         elseif shooting then
             state.revelationStart = state.revelationStart or frame
