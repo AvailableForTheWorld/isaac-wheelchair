@@ -227,7 +227,6 @@ return function(mod, game, getRunState)
         syncHeldBonuses(player)
     end)
 
-    local registeredEID
     mod:AddCallback(cb.MC_POST_GAME_STARTED, function(_, continued)
         local state = getRunState()
         if continued and state.offers and state.rewards then
@@ -245,11 +244,5 @@ return function(mod, game, getRunState)
             end
             syncHeldBonuses(player)
         end
-        if not EID or registeredEID == EID or not EID.addCollectible then return end
-        EID:addCollectible(dataminer, "Turns item pedestals into native glitched items#Each resulting item grants two stackable stat increases while held#Random tear effects and distortion for the room",
-            nil, "en_us")
-        EID:addCollectible(dataminer, "将底座道具变成原版故障道具#每持有一件由此生成的道具，就获得一份可叠加的随机双属性加成#本房间获得随机泪弹效果并使画面扭曲",
-            nil, "zh_cn")
-        registeredEID = EID
     end)
 end

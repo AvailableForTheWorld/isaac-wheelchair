@@ -2,7 +2,7 @@ local C = {
     COLLECTIBLE_D6 = 105, COLLECTIBLE_SPINDOWN_DICE = 723, COLLECTIBLE_D_INFINITY = 489,
     COLLECTIBLE_MEGA_MUSH = 625, COLLECTIBLE_MEGA_BLAST = 441, COLLECTIBLE_R_KEY = 636,
     COLLECTIBLE_HOLY_MANTLE = 313, COLLECTIBLE_PYROMANIAC = 223, COLLECTIBLE_IPECAC = 149,
-    COLLECTIBLE_WAFER = 108, COLLECTIBLE_SHARP_PLUG = 205, COLLECTIBLE_FLIP = 711,
+    COLLECTIBLE_WAFER = 108, COLLECTIBLE_SHARP_PLUG = 205, COLLECTIBLE_FLIP = 711, COLLECTIBLE_DATAMINER = 481,
 }
 CollectibleType = C
 ModCallbacks = setmetatable({}, { __index = function(_, key) return key end })
@@ -580,17 +580,32 @@ end
 EntityType.ENTITY_PICKUP = 5
 PickupVariant = { PICKUP_COLLECTIBLE = 100 }
 LevelCurse = { CURSE_OF_BLIND = 1 }
-local item = { Quality = 4 }
+local officialDiamondIds = {
+    4, 12, 52, 105, 108, 114, 118, 149, 168, 169, 182, 223, 232, 245, 313, 331, 360, 395, 415, 441,
+    481, 489, 531, 550, 551, 552, 562, 581, 625, 628, 636, 643, 664, 678, 689, 691, 698, 711, 723,
+}
+local moddedQuality4 = 1001
+local itemConfigs = { [moddedQuality4] = { Quality = 4 } }
+for _, id in ipairs(officialDiamondIds) do
+    itemConfigs[id] = { Quality = id == C.COLLECTIBLE_DATAMINER and 0 or 4 }
+end
+itemConfigs[2] = { Quality = 3 }
 Isaac = {
     WorldToScreen = Vector,
     GetItemConfig = function()
-        return { GetCollectible = function(_, id) return id == 2 and item or { Quality = 3 } end }
+        return { GetCollectible = function(_, id) return itemConfigs[id] end }
     end,
 }
-local eidFilter, modify
+local currentLanguage = "en_us"
+local modifierCount = 0
+local eidFilter, modify, modifierPosition
 EID = {
+    getLanguage = function() return currentLanguage end,
     addIcon = function(_, id) equal(id, "Quality5", "EID icon is available for all diamond items") end,
-    addDescriptionModifier = function(_, _, filter, callback) eidFilter, modify = filter, callback end,
+    addDescriptionModifier = function(_, _, filter, callback, position)
+        modifierCount = modifierCount + 1
+        eidFilter, modify, modifierPosition = filter, callback, position
+    end,
 }
 local qualityGame, quality = install("quality")
 local blindness = 0
@@ -598,13 +613,62 @@ qualityGame.GetRoom = function() return { GetRenderScrollOffset = Vector } end
 qualityGame.GetLevel = function() return { GetCurses = function() return blindness end } end
 qualityGame.frame = 12
 local pedestal = {
-    Visible = true, SubType = 2, InitSeed = 0, Position = Vector(), PositionOffset = Vector(), GetSprite = Sprite,
+    Visible = true, SubType = moddedQuality4, InitSeed = 0, Position = Vector(), PositionOffset = Vector(), GetSprite = Sprite,
 }
 quality("MC_POST_GAME_STARTED")
-local desc = { ObjType = 5, ObjVariant = 100, ObjSubType = 2, Quality = 4 }
-equal(eidFilter(desc), true, "Native quality 4 is recognized")
-equal(modify(desc).Quality, 5, "EID displays the diamond tier")
-equal(item.Quality, 4, "ItemConfig remains compatible with vanilla quality checks")
+quality("MC_POST_GAME_STARTED")
+equal(modifierCount, 1, "One EID modifier provides diamond quality and localized descriptions")
+equal(modifierPosition, 1, "The description applies before other EID modifiers append previews")
+
+local diamondDescriptions = include("scripts/diamond-descriptions")
+local descriptionCount = 0
+for _ in pairs(diamondDescriptions) do descriptionCount = descriptionCount + 1 end
+equal(descriptionCount, #officialDiamondIds, "Only the official diamond items have custom EID text")
+
+local function eidDescription(id, variant)
+    return {
+        ObjType = EntityType.ENTITY_PICKUP,
+        ObjVariant = variant or PickupVariant.PICKUP_COLLECTIBLE,
+        ObjSubType = id,
+        Quality = itemConfigs[id] and itemConfigs[id].Quality,
+        Description = "Original EID description",
+        Name = "Original localized item name",
+        Charges = 6,
+    }
+end
+
+for _, id in ipairs(officialDiamondIds) do
+    local text = assert(diamondDescriptions[id], "Missing EID description for diamond item " .. id)
+    assert(type(text.en_us) == "string" and text.en_us:find("%S"), "Missing English EID text for diamond item " .. id)
+    assert(type(text.zh_cn) == "string" and text.zh_cn:find("%S"), "Missing Chinese EID text for diamond item " .. id)
+    assert(text.en_us ~= text.zh_cn, "EID translations must differ for diamond item " .. id)
+    for _, language in ipairs({ "en_us", "zh_cn" }) do
+        currentLanguage = language
+        local desc = eidDescription(id)
+        local nativeQuality = desc.Quality
+        equal(eidFilter(desc), true, "Official diamond matches EID item filter for ID " .. id)
+        local result = modify(desc)
+        equal(result.Quality, 5, "EID displays the diamond tier for ID " .. id)
+        equal(result.Description, text[language], "EID applies " .. language .. " text for ID " .. id)
+        equal(result.Name, "Original localized item name", "EID preserves the existing localized item name")
+        equal(result.Charges, 6, "The quality modifier preserves the existing charge information")
+        equal(itemConfigs[id].Quality, nativeQuality, "ItemConfig remains compatible with vanilla quality checks")
+    end
+end
+
+currentLanguage = "fr"
+local dataminerDesc = eidDescription(C.COLLECTIBLE_DATAMINER)
+equal(modify(dataminerDesc).Description, diamondDescriptions[C.COLLECTIBLE_DATAMINER].en_us,
+    "Other EID languages fall back to the English diamond description")
+local moddedDesc = eidDescription(moddedQuality4)
+moddedDesc.Quality = nil
+equal(eidFilter(moddedDesc), true, "Other mods' quality 4 items still receive the diamond tier")
+equal(modify(moddedDesc).Quality, 5, "EID displays the diamond tier without a custom description")
+equal(moddedDesc.Description, "Original EID description", "A quality upgrade alone preserves the original EID text")
+local ordinaryDesc = eidDescription(2)
+ordinaryDesc.Quality = 4
+equal(not eidFilter(ordinaryDesc), true, "A native quality 3 item stays outside the modifier")
+equal(not eidFilter(eidDescription(4, 350)), true, "A non-collectible uses its original EID text even with a diamond ID")
 quality("MC_POST_PICKUP_RENDER", 100, pedestal, Vector())
 equal(drawCount, 1, "An exposed diamond draws its black badge")
 blindness = LevelCurse.CURSE_OF_BLIND
@@ -656,6 +720,7 @@ local chargeModifiers = {}
 EID.addDescriptionModifier = function(_, name, filter, callback)
     chargeModifiers[name] = { filter = filter, callback = callback }
 end
+ItemConfig = { CHARGE_NORMAL = 0, CHARGE_SPECIAL = 2 }
 Isaac.GetItemConfig = getNativeItemConfig
 player.items[0], player.charges[0], player.battery[0] = C.COLLECTIBLE_D6, 6, 0
 active("MC_POST_GAME_STARTED")
@@ -698,9 +763,14 @@ for activeId, expected in pairs({ [105] = 2, [723] = 2, [489] = 2, [711] = 2, [6
     equal(drawCalls[1].endClamp.X, 6, "The native shadow is clipped on the right")
     equal(drawCalls[1].endClamp.Y, 5, "The native shadow is clipped at the bottom")
     local modifier = chargeModifiers.JustWin3ActiveCharges
-    local desc = { ObjType = 5, ObjVariant = 100, ObjSubType = activeId, Charges = nativeCosts[activeId] }
+    local chargeType = activeId == C.COLLECTIBLE_D_INFINITY and ItemConfig.CHARGE_SPECIAL or ItemConfig.CHARGE_NORMAL
+    local desc = {
+        ObjType = 5, ObjVariant = 100, ObjSubType = activeId, Charges = nativeCosts[activeId], ChargeType = chargeType,
+    }
     equal(modifier.filter(desc), true, "Target item matches the EID modifier")
-    equal(modifier.callback(desc).Charges, expected, "EID and the HUD use the same capacity")
+    local result = modifier.callback(desc)
+    equal(result.Charges, expected, "EID and the HUD use the same capacity")
+    equal(result.ChargeType, ItemConfig.CHARGE_NORMAL, "EID prints the charge count as a numeral")
 end
 player.items[0], player.charges[0], player.battery[0] = C.COLLECTIBLE_D6, 6, 1
 drawCalls = {}

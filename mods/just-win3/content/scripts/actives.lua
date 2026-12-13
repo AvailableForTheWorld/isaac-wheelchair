@@ -119,6 +119,7 @@ return function(mod, game, getRunState)
                 and charges[desc.ObjSubType] ~= nil
         end, function(desc)
             desc.Charges = charges[desc.ObjSubType]
+            desc.ChargeType = ItemConfig.CHARGE_NORMAL or 0
             return desc
         end)
     end

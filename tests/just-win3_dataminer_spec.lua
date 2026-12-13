@@ -439,23 +439,12 @@ legacyPlayer.inventory[legacyId & 0xffffffff] = nil
 playerTick(legacyPlayer)
 close(legacyPlayer.Damage, 4.5, "dropping the migrated item clears only the attributable held bonus")
 
-local descriptions = { en_us = {}, zh_cn = {} }
 env.EID = {
-    ItemNames = { en_us = { [dataminer] = "Dataminer" }, zh_cn = { [dataminer] = "现有数据矿工译名" } },
+    addCollectible = function()
+        error("The Dataminer gameplay script must leave EID descriptions to the diamond modifier")
+    end,
 }
-function env.EID:addCollectible(id, description, name, language)
-    if name then self.ItemNames[language][id] = name end
-    local localization = assert(descriptions[language], "use a language key registered by EID Online+")
-    assert(id == dataminer and not localization[id], "register the native description once per supported language")
-    localization[id] = description
-end
 boot(false)
 emit(Events.MC_POST_GAME_STARTED, nil, true)
-assert(descriptions.en_us[dataminer] and descriptions.zh_cn[dataminer],
-    "Dataminer's descriptions register in both EID languages")
-assert(descriptions.en_us[dataminer]:find("while held", 1, true) and descriptions.zh_cn[dataminer]:find("持有", 1, true),
-    "both localized descriptions explain that the bonus lasts while held")
-assert(env.EID.ItemNames.en_us[dataminer] == "Dataminer" and env.EID.ItemNames.zh_cn[dataminer] == "现有数据矿工译名",
-    "the native collectible retains EID's names and translations")
 
 print("just-win3 Dataminer spec passed (" .. checks .. " numerical checks)")

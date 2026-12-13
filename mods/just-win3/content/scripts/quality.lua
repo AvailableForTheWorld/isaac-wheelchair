@@ -1,6 +1,7 @@
 local badgeAsset = "gfx/ui/justwin3_diamond.anm2"
 local pickupVariant = PickupVariant.PICKUP_COLLECTIBLE
 local dataminer = CollectibleType.COLLECTIBLE_DATAMINER
+local descriptions = include("scripts/diamond-descriptions")
 
 return function(mod, game)
     local badge = Sprite()
@@ -45,18 +46,25 @@ return function(mod, game)
 
     local installedEID
     local function registerDescription()
-        if not EID or installedEID == EID or not EID.addIcon or not EID.addDescriptionModifier then return end
-        installedEID = EID
+        local eid = EID
+        if not eid or installedEID == eid or not eid.addIcon or not eid.addDescriptionModifier then return end
         local icon = Sprite()
         icon:Load(badgeAsset, true)
-        EID:addIcon("Quality5", "Badge", 0, 11, 11, 0, 0, icon)
-        EID:addDescriptionModifier("JustWin3Diamond", function(desc)
+        eid:addIcon("Quality5", "Badge", 0, 11, 11, 0, 0, icon)
+        -- EID applies vanilla conditionals first. Replace their text before other modifiers add previews.
+        eid:addDescriptionModifier("JustWin3Diamond", function(desc)
             return desc.ObjType == EntityType.ENTITY_PICKUP and desc.ObjVariant == pickupVariant
                 and diamond(desc.ObjSubType)
         end, function(desc)
             desc.Quality = 5
+            local text = descriptions[desc.ObjSubType]
+            if text then
+                local language = eid.getLanguage and eid:getLanguage()
+                desc.Description = text[language] or text.en_us
+            end
             return desc
-        end)
+        end, 1)
+        installedEID = eid
     end
 
     mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, registerDescription)
