@@ -138,8 +138,8 @@ local function applyDamage(player, intermediateStats)
 end
 
 local function restoreHaemolacria(player, rate, brimWeapon)
-    -- Vanilla Haemolacria adds delay before the final weapon multipliers. Brimstone
-    -- and Dr. Fetus add an extra delay on their interactions with the arcing tears.
+    -- Undo the multipliers that run after Haemolacria before subtracting its delay.
+    -- Brimstone and Dr. Fetus add extra delay to their arcing-tear interactions.
     local hasBrimstone = player:HasCollectible(C.COLLECTIBLE_BRIMSTONE)
     local cSection = player:HasWeaponType(Weapons.WEAPON_FETUS)
     local lungs = player:HasWeaponType(Weapons.WEAPON_MONSTROS_LUNGS)
@@ -151,6 +151,11 @@ local function restoreHaemolacria(player, rate, brimWeapon)
     local lateMultiplier = brimWeapon and 1 / 3 or bombs and 0.4 or 1
     if lungs then lateMultiplier = lateMultiplier / 4.3 end
     if player:HasCollectible(C.COLLECTIBLE_EVES_MASCARA) then lateMultiplier = lateMultiplier * 0.66 end
+    if player:HasCollectible(C.COLLECTIBLE_ALMOND_MILK) then
+        lateMultiplier = lateMultiplier * 4
+    elseif player:HasCollectible(C.COLLECTIBLE_SOY_MILK) then
+        lateMultiplier = lateMultiplier * 5.5
+    end
 
     local restoredDelay = 30 * lateMultiplier / rate - delay
     if restoredDelay < 0.25 then return rate end

@@ -88,8 +88,8 @@ return {
         zh_cn = "所有模式均为 2 格充能#按丢弃键切换骰子模式#使用时触发所选骰子的效果",
     },
     [531] = {
-        en_us = "+1 damage, a x1.5 damage multiplier, and x0.8 range#Lobs tears that burst into smaller tears on impact#Removes Haemolacria's own fire rate penalty, including the penalty it adds to weapon synergies",
-        zh_cn = "+1 伤害，伤害倍率 ×1.5，射程 ×0.8#抛射泪弹，落地或命中时炸成小泪弹#取消泪血症自身的射速惩罚，包括它在武器联动中引入的惩罚",
+        en_us = "+1 damage, a x1.5 damage multiplier, and x0.8 range#Lobs tears that burst into smaller tears on impact#Removes Haemolacria's fire rate penalty, including extra delay in weapon synergies#Soy Milk and Almond Milk retain their fire rate multipliers",
+        zh_cn = "+1 伤害，伤害倍率 ×1.5，射程 ×0.8#抛射泪弹，落地或命中时炸成小泪弹#取消泪血症自身和武器联动带来的射速惩罚#豆浆和杏仁奶仍按各自倍率提高射速",
     },
     [550] = {
         en_us = "Mom's foot stomps near you and prioritizes nearby vulnerable enemies. Redirected stomps cannot hurt you#If there are no valid enemies, the foot targets you#Use to pause stomps for the room or one Boss Rush wave. Clear Boss Rush with this piece to find the other half",

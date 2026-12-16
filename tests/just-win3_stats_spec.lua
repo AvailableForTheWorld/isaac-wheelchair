@@ -15,7 +15,7 @@ CollectibleType = enum([[
     COLLECTIBLE_SACRED_HEART COLLECTIBLE_20_20 COLLECTIBLE_HAEMOLACRIA COLLECTIBLE_EVES_MASCARA
     COLLECTIBLE_BRIMSTONE COLLECTIBLE_DR_FETUS COLLECTIBLE_POLYPHEMUS COLLECTIBLE_MUTANT_SPIDER
     COLLECTIBLE_INNER_EYE COLLECTIBLE_BINGE_EATER COLLECTIBLE_ROCK_BOTTOM COLLECTIBLE_STOP_WATCH
-    COLLECTIBLE_MEGA_MUSH COLLECTIBLE_VOID
+    COLLECTIBLE_MEGA_MUSH COLLECTIBLE_VOID COLLECTIBLE_SOY_MILK COLLECTIBLE_ALMOND_MILK
 ]])
 CacheFlag = {
     CACHE_DAMAGE = 1, CACHE_FIREDELAY = 2, CACHE_SHOTSPEED = 4, CACHE_RANGE = 8,
@@ -174,6 +174,36 @@ close(evaluateRate(30 / (30 / 2.73 + 30) / 3), 2.73, "Brimstone and Haemolacria 
 player.inventory = { [C.COLLECTIBLE_HAEMOLACRIA] = 1 }
 player.weapons = { [WeaponType.WEAPON_TEARS] = true }
 close(evaluateRate(30 / (2 * 11 + 10)), 30 / 11, "Haemolacria fire-rate penalty is removed")
+
+local cappedBaseRate = 5
+local cappedHaemolacriaRate = 30 / (2 * (30 / cappedBaseRate) + 10)
+local soyMilkMultiplier = 5.5
+local almondMilkMultiplier = 4
+player.inventory[C.COLLECTIBLE_SOY_MILK] = 1
+close(evaluateRate(cappedHaemolacriaRate * soyMilkMultiplier), 27.5,
+    "Capped Haemolacria with Soy Milk recovers its full 27.5 fire rate")
+close(evaluateRate(30 / (2 * 11 + 10) * soyMilkMultiplier), 15,
+    "Haemolacria with Soy Milk also recovers the fire rate below the ordinary cap")
+player.inventory = { [C.COLLECTIBLE_HAEMOLACRIA] = 1, [C.COLLECTIBLE_ALMOND_MILK] = 1 }
+close(evaluateRate(cappedHaemolacriaRate * almondMilkMultiplier), 20,
+    "Haemolacria removes the penalty and retains the Almond Milk multiplier")
+player.inventory[C.COLLECTIBLE_SOY_MILK] = 1
+close(evaluateRate(cappedHaemolacriaRate * almondMilkMultiplier), 20,
+    "Almond Milk takes precedence when Haemolacria is held with both milks")
+
+player.inventory = {
+    [C.COLLECTIBLE_HAEMOLACRIA] = 1, [C.COLLECTIBLE_BRIMSTONE] = 1, [C.COLLECTIBLE_SOY_MILK] = 1,
+}
+player.weapons = { [WeaponType.WEAPON_BRIMSTONE] = true }
+local brimstoneHaemolacriaRate = 30 / (11 + 30) / 3
+close(evaluateRate(brimstoneHaemolacriaRate * soyMilkMultiplier), 15,
+    "Haemolacria and Brimstone remove both penalties while retaining Soy Milk")
+
+player.weapons = { [WeaponType.WEAPON_TEARS] = true }
+player.inventory = { [C.COLLECTIBLE_SOY_MILK] = 1 }
+close(evaluateRate(27.5), 27.5, "Soy Milk without Haemolacria retains its native fire rate")
+player.inventory = { [C.COLLECTIBLE_ALMOND_MILK] = 1 }
+close(evaluateRate(20), 20, "Almond Milk without Haemolacria retains its native fire rate")
 
 player.inventory = { [C.COLLECTIBLE_BINGE_EATER] = 1, [C.COLLECTIBLE_LUNCH] = 1, [C.COLLECTIBLE_SNACK] = 1 }
 player.MoveSpeed = 0.94
