@@ -12,12 +12,20 @@ local function hudAnchor(index, width, height, inset)
     return width - 151 + 16 * inset, height - 33 + 6 * inset
 end
 
-return function(mod, game, costs)
+local function renderFill(sprite, position, charge, capacity, color)
+    if charge <= 0 then return end
+    sprite.Color = color
+    sprite:Render(position, Vector(0, fillPadding + fillHeight * (1 - charge / capacity)))
+end
+
+return function(mod, game, costs, getPartialCharge)
     local chargeBar
     local noClip = Vector(0, 0)
     local shadowClip = Vector(6, 5)
     local normal = Color(1, 1, 1, 1)
     local overcharge = Color(1, 1, 1, 1, 1, 0, 0)
+    local partial = Color(1, 1, 1, 0.5)
+    local partialOvercharge = Color(1, 1, 1, 0.5, 1, 0, 0)
 
     local function bar(player, slot, x, y, scale)
         local capacity = costs[player:GetActiveItem(slot)]
@@ -30,6 +38,7 @@ return function(mod, game, costs)
 
         local charge = math.min(capacity, player:GetActiveCharge(slot))
         local stored = math.min(capacity, player:GetBatteryCharge(slot))
+        local fraction = getPartialCharge(player, slot)
         local position = Vector(x, y)
 
         -- The opaque part of BarEmpty covers all of the old fill and dividers.
@@ -40,15 +49,16 @@ return function(mod, game, costs)
         chargeBar:Render(position, noClip, shadowClip)
 
         chargeBar:SetFrame("BarFull", 0)
-        if charge > 0 then
-            chargeBar:Render(position, Vector(0, fillPadding + fillHeight * (1 - charge / capacity)))
+        if fraction > 0 and charge < capacity then
+            renderFill(chargeBar, position, charge + fraction, capacity, partial)
         end
-        if stored > 0 then
-            chargeBar.Color = overcharge
-            chargeBar:Render(position, Vector(0, fillPadding + fillHeight * (1 - stored / capacity)))
-            chargeBar.Color = normal
+        renderFill(chargeBar, position, charge, capacity, normal)
+        if fraction > 0 and charge == capacity and stored < capacity then
+            renderFill(chargeBar, position, stored + fraction, capacity, partialOvercharge)
         end
+        renderFill(chargeBar, position, stored, capacity, overcharge)
 
+        chargeBar.Color = normal
         chargeBar:SetFrame("BarOverlay" .. capacity, 0)
         chargeBar:Render(position)
     end

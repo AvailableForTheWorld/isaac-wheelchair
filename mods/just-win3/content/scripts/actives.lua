@@ -15,6 +15,74 @@ local sharpPlugDamage = DamageFlag.DAMAGE_NOKILL | DamageFlag.DAMAGE_RED_HEARTS
     | DamageFlag.DAMAGE_IV_BAG | DamageFlag.DAMAGE_NO_MODIFIERS
 local framesPerSecond = 30
 
+local function voltDamageInCharges(game)
+    local damage = game:GetRoom():GetEnemyDamageInflicted()
+    if damage <= 0 then return 0 end
+    local level = game:GetLevel()
+    local stage, stageType = level:GetStage(), level:GetStageType()
+    if stageType == StageType.STAGETYPE_REPENTANCE or stageType == StageType.STAGETYPE_REPENTANCE_B then
+        stage = stage + 1
+    end
+    return damage / (40 + 20 * stage)
+end
+
+local function updateVoltProgress(player, game, data)
+    if not player:HasCollectible(C.COLLECTIBLE_4_5_VOLT) then
+        data.JustWin3VoltProgress = nil
+        return
+    end
+
+    local progress = data.JustWin3VoltProgress or {}
+    data.JustWin3VoltProgress = progress
+    local primary, secondary = ActiveSlot.SLOT_PRIMARY, ActiveSlot.SLOT_SECONDARY
+    local oldPrimary, oldSecondary = progress[primary], progress[secondary]
+    if oldPrimary and oldSecondary and oldPrimary.item ~= oldSecondary.item
+        and oldPrimary.item == player:GetActiveItem(secondary)
+        and oldSecondary.item == player:GetActiveItem(primary) then
+        progress[primary], progress[secondary] = oldSecondary, oldPrimary
+    end
+
+    -- The engine uses this same damage counter. It fills one fractional pip at a time
+    -- in slot order and converts a filled pip into a real charge on the next update.
+    local remaining = voltDamageInCharges(game)
+    local config = Isaac.GetItemConfig()
+    for _, slot in ipairs(slots) do
+        local item = player:GetActiveItem(slot)
+        local state = progress[slot]
+        if item > 0 and (not state or state.item ~= item) then
+            state = { item = item, fraction = 0 }
+        end
+        local entry = item > 0 and config:GetCollectible(item)
+        if entry and entry.ChargeType == ItemConfig.CHARGE_NORMAL and player:NeedsCharge(slot) then
+            local charge, spare = player:GetActiveCharge(slot), player:GetBatteryCharge(slot)
+            local capacity = charges[item]
+            local total = capacity and math.min(charge, capacity) + math.min(spare, capacity) or charge + spare
+            if state.fraction >= 1 or (state.receivedDamage and total == state.total + 1) then
+                -- A real pip also resynchronizes the HUD after continuing a saved run.
+                state.fraction = 0
+            end
+            local earned = math.min(remaining, 1 - state.fraction)
+            remaining = remaining - earned
+            state.fraction = state.fraction + earned
+            state.total, state.receivedDamage = total, earned > 0
+        elseif item > 0 then
+            state.fraction, state.receivedDamage = 0, false
+        else
+            state = nil
+        end
+        progress[slot] = state
+    end
+end
+
+local function displayedVoltProgress(player, slot)
+    local progress = player:GetData().JustWin3VoltProgress
+    local state = progress and progress[slot]
+    if state and state.item == player:GetActiveItem(slot) and player:NeedsCharge(slot) then
+        return state.fraction
+    end
+    return 0
+end
+
 return function(mod, game, getRunState)
     include("scripts/r-key")(mod, game, getRunState, slots)
     local sounds = SFXManager()
@@ -28,7 +96,7 @@ return function(mod, game, getRunState)
             return charges[player:GetActiveItem(slot)]
         end)
     else
-        include("scripts/active-hud")(mod, game, charges)
+        include("scripts/active-hud")(mod, game, charges, displayedVoltProgress)
     end
 
     local function accelerateCharge(player, slot)
@@ -173,6 +241,7 @@ return function(mod, game, getRunState)
     mod:AddCallback(cb.MC_POST_PEFFECT_UPDATE, function(_, player)
         local data = player:GetData()
         if not hasChargeHooks then
+            updateVoltProgress(player, game, data)
             for _, slot in ipairs(slots) do accelerateCharge(player, slot) end
             data.JustWin3SharpPlugPocket = nil
         end

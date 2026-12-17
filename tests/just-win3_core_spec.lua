@@ -3,10 +3,12 @@ local C = {
     COLLECTIBLE_MEGA_MUSH = 625, COLLECTIBLE_MEGA_BLAST = 441, COLLECTIBLE_R_KEY = 636,
     COLLECTIBLE_HOLY_MANTLE = 313, COLLECTIBLE_PYROMANIAC = 223, COLLECTIBLE_IPECAC = 149,
     COLLECTIBLE_WAFER = 108, COLLECTIBLE_SHARP_PLUG = 205, COLLECTIBLE_FLIP = 711, COLLECTIBLE_DATAMINER = 481,
+    COLLECTIBLE_4_5_VOLT = 647, COLLECTIBLE_BATTERY = 63,
 }
 CollectibleType = C
 ModCallbacks = setmetatable({}, { __index = function(_, key) return key end })
 LevelStage = { STAGE1_1 = 1 }
+StageType = { STAGETYPE_ORIGINAL = 0, STAGETYPE_REPENTANCE = 4, STAGETYPE_REPENTANCE_B = 5 }
 ActiveSlot = { SLOT_PRIMARY = 0, SLOT_SECONDARY = 1, SLOT_POCKET = 2, SLOT_POCKET2 = 3 }
 PlayerType = {
     PLAYER_ISAAC = 0, PLAYER_JUDAS = 3, PLAYER_BLACKJUDAS = 12, PLAYER_JACOB = 19, PLAYER_ESAU = 20,
@@ -27,6 +29,7 @@ DamageFlag = {
 EntityType = { ENTITY_PLAYER = 1, ENTITY_PICKUP = 5 }
 PickupVariant = { PICKUP_COLLECTIBLE = 100 }
 ItemType = { ITEM_PASSIVE = 1, ITEM_ACTIVE = 3 }
+ItemConfig = { CHARGE_NORMAL = 0, CHARGE_SPECIAL = 2 }
 EntityFlag = { FLAG_NO_KNOCKBACK = 1 }
 FamiliarVariant = { PSY_FLY = 204 }
 EffectVariant = { BOMB_EXPLOSION = 1 }
@@ -98,7 +101,11 @@ end
 local function getNativeItemConfig()
     return {
         GetCollectible = function(_, id)
-            return { MaxCharges = nativeCosts[id], Type = nativeCosts[id] and ItemType.ITEM_ACTIVE or ItemType.ITEM_PASSIVE }
+            return {
+                MaxCharges = nativeCosts[id],
+                Type = nativeCosts[id] and ItemType.ITEM_ACTIVE or ItemType.ITEM_PASSIVE,
+                ChargeType = ItemConfig.CHARGE_NORMAL,
+            }
         end,
     }
 end
@@ -732,7 +739,6 @@ local chargeModifiers = {}
 EID.addDescriptionModifier = function(_, name, filter, callback)
     chargeModifiers[name] = { filter = filter, callback = callback }
 end
-ItemConfig = { CHARGE_NORMAL = 0, CHARGE_SPECIAL = 2 }
 Isaac.GetItemConfig = getNativeItemConfig
 player.items[0], player.charges[0], player.battery[0] = C.COLLECTIBLE_D6, 6, 0
 active("MC_POST_GAME_STARTED")
@@ -812,6 +818,113 @@ equal(drawCalls[4].position.Y, 254.5, "Compact pocket charge bar uses the correc
 
 player.kind = nil
 player.items[1], player.items[pocket] = 0, 0
+
+do
+    local voltGame, volt = install("actives")
+    local voltPlayer = setmetatable({
+        items = { [0] = C.COLLECTIBLE_D6, [1] = C.COLLECTIBLE_MEGA_MUSH, [pocket] = C.COLLECTIBLE_FLIP },
+        charges = {}, battery = {}, data = {}, inventory = { [C.COLLECTIBLE_4_5_VOLT] = true },
+        GetCard = function() return 0 end,
+        NeedsCharge = function(self, slot)
+            local maximum = nativeChargeLimit(self, slot)
+            return maximum ~= nil and (self:GetActiveCharge(slot) < maximum
+                or self:HasCollectible(C.COLLECTIBLE_BATTERY) and self:GetBatteryCharge(slot) < maximum)
+        end,
+    }, { __index = player })
+    local enemyDamage = 0
+    local stageType = StageType.STAGETYPE_ORIGINAL
+    local room = { GetEnemyDamageInflicted = function() return enemyDamage end }
+    local level = {
+        GetStage = function() return LevelStage.STAGE1_1 end,
+        GetStageType = function() return stageType end,
+    }
+    voltGame.GetRoom = function() return room end
+    voltGame.GetLevel = function() return level end
+    voltGame.GetHUD, voltGame.GetSeeds, voltGame.IsPaused = game.GetHUD, game.GetSeeds, game.IsPaused
+    hudPlayers[1] = voltPlayer
+
+    local function updateVolt(damage, slot, nativeCharge, nativeSpare)
+        enemyDamage = damage
+        voltGame.frame = voltGame.frame + 1
+        voltPlayer.FrameCount = voltGame.frame
+        if slot then
+            voltPlayer.charges[slot] = nativeCharge
+            voltPlayer.battery[slot] = nativeSpare
+        end
+        volt("MC_POST_PEFFECT_UPDATE", nil, voltPlayer)
+        drawCalls = {}
+        volt("MC_GET_SHADER_PARAMS", nil, shaderName)
+    end
+
+    local function assertPartial(x, charge, capacity, battery, label)
+        for _, draw in ipairs(drawCalls) do
+            if draw.animation == "BarFull" and draw.position.X == x and draw.color.A == 0.5 then
+                equal(draw.clamp.Y, 3 + 23 * (1 - charge / capacity), label)
+                equal(draw.color.RO or 0, battery and 1 or 0, label .. " uses the correct charge color")
+                return
+            end
+        end
+        error(label .. " is missing the partial charge fill")
+    end
+
+    updateVolt(0, 0, 0)
+    updateVolt(30)
+    assertPartial(58, 0.5, 2, false, "30 Basement I damage fills half a D6 charge")
+    equal(voltPlayer:GetActiveCharge(0), 0, "A partial D6 charge does not grant an integer pip")
+    updateVolt(0)
+    assertPartial(58, 0.5, 2, false, "The previous frame's damage is not counted again")
+    updateVolt(30)
+    assertPartial(58, 1, 2, false, "60 damage fills the first D6 charge before the engine awards its pip")
+    equal(voltPlayer:GetActiveCharge(0), 0, "Only the engine converts fractional progress into a pip")
+    updateVolt(60, 0, 1)
+    equal(voltPlayer:GetActiveCharge(0), 1, "One native damage charge leaves D6 unready")
+    updateVolt(0, 0, 2)
+    equal(voltPlayer:GetActiveCharge(0), 6, "Two native damage charges ready a diamond D6")
+    equal(drawCalls[2].clamp.Y, 3, "The D6 HUD is completely full after 120 damage")
+
+    updateVolt(30)
+    assertPartial(14, 0.5, 4, false, "4.5 Volt charges Schoolbag after the primary active is ready")
+    updateVolt(30)
+    for earned = 1, 4 do
+        updateVolt(earned < 4 and 60 or 0, 1, earned)
+        equal(voltPlayer:GetActiveCharge(1), earned == 4 and 12 or earned,
+            "Mega Mush readies on the fourth native damage charge")
+    end
+    updateVolt(30)
+    assertPartial(494, 0.5, 2, false, "4.5 Volt charges the pocket active after Schoolbag is ready")
+
+    voltPlayer.inventory[C.COLLECTIBLE_BATTERY] = true
+    updateVolt(0, 0, 6, 1)
+    updateVolt(30)
+    assertPartial(58, 1.5, 2, true, "4.5 Volt displays progress on the shortened spare battery")
+    equal(voltPlayer:GetBatteryCharge(0), 1, "Fractional battery progress does not grant a free pip")
+    updateVolt(30)
+    updateVolt(0, 0, 6, 2)
+    equal(voltPlayer:GetBatteryCharge(0), 6, "Two native spare charges ready the second use")
+
+    stageType = StageType.STAGETYPE_REPENTANCE
+    voltPlayer.items[0] = C.COLLECTIBLE_SPINDOWN_DICE
+    updateVolt(0, 0, 0)
+    updateVolt(40)
+    assertPartial(58, 0.5, 2, false, "The alt-path first floor uses 80 damage per charge")
+
+    stageType = StageType.STAGETYPE_ORIGINAL
+    voltGame.greedMode = true
+    voltPlayer.items[0] = C.COLLECTIBLE_D6
+    updateVolt(0, 0, 0)
+    updateVolt(30)
+    assertPartial(58, 0.5, 2, false, "Greed Basement I also uses 60 damage per charge")
+
+    voltPlayer.inventory[C.COLLECTIBLE_BATTERY] = nil
+    updateVolt(0)
+    voltPlayer.items[0], voltPlayer.items[1] = C.COLLECTIBLE_MEGA_MUSH, C.COLLECTIBLE_D6
+    voltPlayer.charges[0], voltPlayer.charges[1] = 12, 0
+    updateVolt(0)
+    assertPartial(14, 0.5, 2, false, "The D6 keeps its partial charge when swapped with a full Schoolbag active")
+
+    hudPlayers[1] = player
+end
+
 local secondPlayer = setmetatable({
     items = { [0] = C.COLLECTIBLE_D6 }, charges = { [0] = 1 }, battery = {},
 }, { __index = player })
